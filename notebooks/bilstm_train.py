@@ -77,6 +77,9 @@ def run_epoch(dl, train=True):
     for xb, yb in dl:
         xb, yb = xb.to(device), yb.to(device)
         lengths = (xb != 0).sum(dim=1)
+        # Skip batches with any empty sequences
+        if (lengths == 0).any():
+            continue
         with torch.set_grad_enabled(train):
             logits = model(xb, lengths)
             loss = criterion(logits, yb)
