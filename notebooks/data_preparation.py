@@ -26,7 +26,7 @@ train_df = to_df(ds["train"])
 test_df = to_df(ds["test"])
 
 # smaller train for faster runs
-subset_size = 100000  # Increased from 10000 to 100000
+subset_size = 200000  # Increased from 100000 to 200000
 train_small, _ = train_test_split(
     train_df,
     train_size=subset_size,
@@ -35,7 +35,7 @@ train_small, _ = train_test_split(
 )
 
 # stratified test subset
-test_size = 20000  # Increased from 5000 to 20000
+test_size = 20000  # Keep test size at 20000
 test_small, _ = train_test_split(
     test_df,
     train_size=test_size,
