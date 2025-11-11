@@ -31,12 +31,12 @@ class NpDataset(Dataset):
     def __len__(self): return self.X.size(0)
     def __getitem__(self, i): return self.X[i], self.y[i]
 
-bs = 64
+bs = 128  # Increased to 128 to utilize 16GB VRAM
 train_dl = DataLoader(NpDataset(X_train, y_train), batch_size=bs, shuffle=True)
 val_dl   = DataLoader(NpDataset(X_val,   y_val),   batch_size=bs, shuffle=False)
 test_dl  = DataLoader(NpDataset(X_test,  y_test),  batch_size=bs, shuffle=False)
 
-# model: pack -> lstm -> pad back -> masked max-pool over time
+# model: pack -> 2-layer lstm -> pad back -> attention pooling
 class BiLSTM(nn.Module):
     def __init__(self, emb_matrix, hidden=256, num_classes=3, drop=0.5, freeze=False):
         super().__init__()
@@ -44,22 +44,27 @@ class BiLSTM(nn.Module):
         self.emb = nn.Embedding(n_tok, d, padding_idx=0)
         self.emb.weight.data.copy_(torch.from_numpy(emb_matrix))
         self.emb.weight.requires_grad = not freeze
-        self.lstm = nn.LSTM(d, hidden, batch_first=True, bidirectional=True)
+        self.lstm = nn.LSTM(d, hidden, batch_first=True, bidirectional=True, num_layers=2, dropout=drop)
         self.dropout = nn.Dropout(drop)
+        # Attention mechanism
+        self.attention = nn.Linear(hidden * 2, 1)
         self.fc = nn.Linear(hidden * 2, num_classes)
     def forward(self, x, lengths):
         e = self.emb(x)
         packed = pack_padded_sequence(e, lengths.cpu(), batch_first=True, enforce_sorted=False)
         out_packed, _ = self.lstm(packed)
         o, _ = pad_packed_sequence(out_packed, batch_first=True, total_length=x.size(1))
+        # Attention pooling
         mask = (x != 0).unsqueeze(-1)
-        o = o.masked_fill(~mask, float("-inf"))
-        feat = torch.max(o, dim=1).values
+        attn_scores = self.attention(o).squeeze(-1)  # [batch, seq_len]
+        attn_scores = attn_scores.masked_fill(~mask.squeeze(-1), float("-inf"))
+        attn_weights = torch.softmax(attn_scores, dim=1).unsqueeze(-1)  # [batch, seq_len, 1]
+        feat = (o * attn_weights).sum(dim=1)  # [batch, hidden*2]
         feat = self.dropout(feat)
         return self.fc(feat)
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model = BiLSTM(emb_mat, hidden=256, num_classes=3, drop=0.5, freeze=False).to(device)
+model = BiLSTM(emb_mat, hidden=512, num_classes=3, drop=0.5, freeze=False).to(device)
 
 # loss with class weights
 from collections import Counter
