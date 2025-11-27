@@ -24,6 +24,11 @@ Sentiment analysis on Yelp reviews using traditional ML and deep learning approa
 
 ## Setup
 
+### Data Source
+```bash
+https://huggingface.co/datasets/Yelp/yelp_review_full
+```
+
 ### Prerequisites
 ```bash
 pip install -r requirements.txt
