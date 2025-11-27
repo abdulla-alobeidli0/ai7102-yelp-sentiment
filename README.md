@@ -12,11 +12,11 @@ Sentiment analysis on Yelp reviews using traditional ML and deep learning approa
 ## Models
 
 ### 1. Baseline: TF-IDF + Traditional ML
-- **TF-IDF + Logistic Regression**: 73.03% macro F1
-- **TF-IDF + Linear SVM**: 73.11% macro F1
+- **TF-IDF + Logistic Regression**
+- **TF-IDF + Linear SVM**
 
 ### 2. Deep Learning: BiLSTM with Attention
-- **BiLSTM v2 with Attention Mechanism**: 75.19% macro F1 (best performance)
+- **BiLSTM v2 with Attention Mechanism**
 - Uses pre-trained GloVe 100d embeddings
 - 2-layer bidirectional LSTM (hidden size: 512)
 - Attention-based pooling mechanism for better sequence representation
